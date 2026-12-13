@@ -21,11 +21,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,6 +56,7 @@ fun EndScreen(
 ) {
   BackHandler { onRestart() }
   val endingProfile = MockGameRepository.evaluateEndingProfile(state)
+  val futureOutlooks = MockGameRepository.buildFutureOutlooks(state)
   val epilogueSnapshots = MockGameRepository.buildTimeTravelEpilogue(state)
   val yearLabel =
     when (state.year) {
@@ -150,9 +153,91 @@ fun EndScreen(
       // Final Radar Chart
       LifeRadarCard(
         bars = state.bars,
-        lastDeltas = emptyMap(),
-        deltaSequenceId = 0L,
+        lastDeltas = state.lastDeltas,
+        deltaSequenceId = state.deltaSequenceId,
       )
+
+      // 3 Ranked Future Outlooks sorted descending by probability %
+      Surface(
+        modifier = Modifier.fillMaxWidth().testTag("end_future_outlooks_card"),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        tonalElevation = 2.dp,
+      ) {
+        Column(
+          modifier = Modifier.fillMaxWidth().padding(16.dp),
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.AutoGraph,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(20.dp),
+            )
+            Text(
+              text = stringResource(R.string.end_future_outlooks_title),
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.primary,
+            )
+          }
+
+          futureOutlooks.forEach { outlook ->
+            Surface(
+              modifier = Modifier.fillMaxWidth().testTag("future_outlook_${outlook.rank}"),
+              shape = RoundedCornerShape(14.dp),
+              color =
+                if (outlook.rank == 1) {
+                  MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                } else {
+                  MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                },
+            ) {
+              Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                  Text(
+                    text = "#${outlook.rank} · ${outlook.title}",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                  )
+                  Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primary,
+                  ) {
+                    Text(
+                      text = "${outlook.probabilityPercent}%",
+                      style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                      color = MaterialTheme.colorScheme.onPrimary,
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                  }
+                }
+                LinearProgressIndicator(
+                  progress = { outlook.probabilityPercent / 100f },
+                  modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(50)),
+                )
+                Text(
+                  text = outlook.summary,
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+            }
+          }
+        }
+      }
 
       // Section 9 Epilogue: "Το ταξίδι στο χρόνο" (18, 25, 30, 35)
       Surface(

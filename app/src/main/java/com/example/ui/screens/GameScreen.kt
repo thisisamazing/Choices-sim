@@ -34,7 +34,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Groups
@@ -44,8 +46,10 @@ import androidx.compose.material.icons.rounded.Paid
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -86,7 +90,9 @@ import com.example.ui.theme.ChoicesTheme
 @Composable
 fun GameScreen(
   state: GameState,
-  onChooseOption: (ChoiceOption) -> Unit,
+  onSelectChoice: (String) -> Unit,
+  onSubmitSelection: () -> Unit,
+  onUndo: () -> Unit,
   onCustomInputChange: (String) -> Unit,
   onSubmitCustomChoice: () -> Unit,
   onFinishEarly: () -> Unit,
@@ -154,7 +160,7 @@ fun GameScreen(
           lastActionNote = state.lastActionNote,
         )
 
-        // Bottom: 3 Large Choice Buttons
+        // Bottom: 4 Large Choice Cards (tap to select, press Υποβολή to confirm)
         Text(
           text = stringResource(R.string.choices_section_title),
           style = MaterialTheme.typography.titleSmall,
@@ -167,10 +173,87 @@ fun GameScreen(
             ChoiceActionButton(
               choice = choice,
               index = index,
+              isSelected = (choice.id == state.selectedChoiceId),
               enabled = !state.isSceneLoading,
-              onClick = { onChooseOption(choice) },
+              onClick = { onSelectChoice(choice.id) },
               modifier = Modifier.testTag("choice_button_${index + 1}"),
             )
+          }
+        }
+
+        if (state.currentScene.freeTextEnabled) {
+          FreeTextChoiceBar(
+            value = state.customInputText,
+            enabled = !state.isSceneLoading,
+            onValueChange = onCustomInputChange,
+            onSubmit = onSubmitCustomChoice,
+          )
+        }
+
+        // Action Bar: Undo + Submit ("Υποβολή")
+        val canSubmit =
+          !state.isSceneLoading &&
+            (state.selectedChoiceId != null || state.customInputText.isNotBlank())
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          FilledTonalButton(
+            onClick = onUndo,
+            enabled = state.canUndo && !state.isSceneLoading,
+            modifier =
+              Modifier.weight(1f)
+                .height(52.dp)
+                .minimumInteractiveComponentSize()
+                .testTag("undo_turn_button"),
+            shape = RoundedCornerShape(16.dp),
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Rounded.Undo,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+              )
+              Text(
+                text = stringResource(R.string.action_undo),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+              )
+            }
+          }
+
+          Button(
+            onClick = onSubmitSelection,
+            enabled = canSubmit,
+            modifier =
+              Modifier.weight(1.3f)
+                .height(52.dp)
+                .minimumInteractiveComponentSize()
+                .testTag("submit_choice_button"),
+            shape = RoundedCornerShape(16.dp),
+            colors =
+              ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+              ),
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Rounded.Send,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+              )
+              Text(
+                text = stringResource(R.string.action_submit),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+              )
+            }
           }
         }
 
@@ -181,15 +264,6 @@ fun GameScreen(
           textAlign = TextAlign.Center,
           modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         )
-
-        if (state.currentScene.freeTextEnabled) {
-          FreeTextChoiceBar(
-            value = state.customInputText,
-            enabled = !state.isSceneLoading,
-            onValueChange = onCustomInputChange,
-            onSubmit = onSubmitCustomChoice,
-          )
-        }
       }
 
       Spacer(modifier = Modifier.height(8.dp))
@@ -593,6 +667,7 @@ private fun SceneNarrativePanel(
 private fun ChoiceActionButton(
   choice: ChoiceOption,
   index: Int,
+  isSelected: Boolean,
   enabled: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
@@ -624,12 +699,23 @@ private fun ChoiceActionButton(
       else -> Icons.Rounded.Psychology
     }
 
-  val cardBg = ext.cardOptionColors[index % ext.cardOptionColors.size]
+  val cardBg =
+    if (isSelected) {
+      MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.68f)
+    } else {
+      ext.cardOptionColors[index % ext.cardOptionColors.size]
+    }
   val accentColor: Color =
     when (index % 3) {
       0 -> MaterialTheme.colorScheme.primary
       1 -> MaterialTheme.colorScheme.secondary
       else -> MaterialTheme.colorScheme.tertiary
+    }
+  val borderStroke =
+    if (isSelected) {
+      BorderStroke(2.4.dp, MaterialTheme.colorScheme.primary)
+    } else {
+      BorderStroke(1.dp, accentColor.copy(alpha = 0.25f))
     }
 
   Surface(
@@ -651,18 +737,33 @@ private fun ChoiceActionButton(
         ),
     shape = MaterialTheme.shapes.medium,
     color = cardBg,
-    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.25f)),
-    tonalElevation = 2.dp,
+    border = borderStroke,
+    tonalElevation = if (isSelected) 5.dp else 2.dp,
   ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      Text(
-        text = choice.label,
-        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-        color = MaterialTheme.colorScheme.onSurface,
-      )
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Text(
+          text = choice.label,
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+          color = MaterialTheme.colorScheme.onSurface,
+          modifier = Modifier.weight(1f),
+        )
+        if (isSelected) {
+          Icon(
+            imageVector = Icons.Rounded.CheckCircle,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 8.dp).size(22.dp),
+          )
+        }
+      }
 
       Row(
         modifier = Modifier.fillMaxWidth(),

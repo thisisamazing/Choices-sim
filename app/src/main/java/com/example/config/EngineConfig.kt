@@ -14,6 +14,6 @@ object EngineConfig {
   // Maximum output tokens per model call (shared with thinking tokens)
   const val max_output_tokens: Int = 4096
 
-  // Maximum AI model calls allowed per in-memory session (covers 53 weeks + free-text turns)
-  const val max_calls_per_session: Int = 160
+  // Maximum AI model calls allowed per in-memory session (covers 276 scenes + free-text turns)
+  const val max_calls_per_session: Int = 600
 }

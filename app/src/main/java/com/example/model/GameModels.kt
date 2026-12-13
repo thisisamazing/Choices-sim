@@ -174,6 +174,14 @@ data class EpilogueSnapshot(
 )
 
 @Immutable
+data class FutureOutlook(
+  val rank: Int,
+  val title: String,
+  val probabilityPercent: Int,
+  val summary: String,
+)
+
+@Immutable
 data class GameState(
   val screen: AppScreen = AppScreen.INTRO,
   val introStep: Int = 0,
@@ -196,7 +204,9 @@ data class GameState(
   val happinessBelow30Weeks: Int = 0,
   val pendingAdultSupportScene: Boolean = false,
   val currentScene: SceneData = SceneData("", "", "", "", emptyList()),
+  val selectedChoiceId: String? = null,
   val isSceneLoading: Boolean = false,
+  val canUndo: Boolean = false,
   val lastDeltas: Map<LifeAxis, Int> = emptyMap(),
   val deltaSequenceId: Long = 0L,
   val customInputText: String = "",
@@ -207,6 +217,8 @@ data class GameState(
   val isDebugPanelVisible: Boolean = false,
   val lastEndpointStatus: String = "Αναμονή εκκίνησης",
   val lastError: String? = null,
-  val maxTurns: Int = 53,
+  val recentSceneIds: List<String> = emptyList(),
+  val recentSceneSummaries: List<String> = emptyList(),
+  val maxTurns: Int = 276,
   val turnCount: Int = 1,
 )

@@ -63,7 +63,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -171,6 +170,46 @@ fun LifeRadarCard(
           }
         }
       }
+
+      val nonZeroDeltas =
+        LifeAxis.entries.mapNotNull { axis ->
+          val delta = lastDeltas[axis] ?: 0
+          if (delta != 0) axis to delta else null
+        }
+      if (nonZeroDeltas.isNotEmpty()) {
+        val ext = ChoicesTheme.extended
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+          text = stringResource(R.string.radar_last_changes_label),
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        FlowRow(
+          modifier = Modifier.fillMaxWidth().testTag("radar_deltas_strip"),
+          horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+          verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          nonZeroDeltas.forEach { (axis, delta) ->
+            val isPositive = delta > 0
+            val badgeBg =
+              if (isPositive) ext.deltaPositiveContainer else ext.deltaNegativeContainer
+            val badgeFg = if (isPositive) ext.deltaPositive else ext.deltaNegative
+            val signText = if (isPositive) "+$delta%" else "$delta%"
+            Surface(
+              shape = RoundedCornerShape(50),
+              color = badgeBg,
+            ) {
+              Text(
+                text = "${stringResource(axis.labelRes)} $signText",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = badgeFg,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+              )
+            }
+          }
+        }
+      }
     }
   }
 }
@@ -201,21 +240,21 @@ fun LifeRadarChart(
       axis to animated
     }
 
-  // Delta floating animation state
+  // Delta floating animation state (remains visible on screen until the next round)
   val deltaAlpha = remember { Animatable(0f) }
   val deltaOffsetY = remember { Animatable(0f) }
   val deltaScale = remember { Animatable(0.75f) }
 
-  LaunchedEffect(deltaSequenceId) {
+  LaunchedEffect(deltaSequenceId, lastDeltas) {
     if (deltaSequenceId > 0L && lastDeltas.isNotEmpty()) {
-      deltaAlpha.snapTo(0f)
-      deltaOffsetY.snapTo(10f)
-      deltaScale.snapTo(0.65f)
+      deltaAlpha.snapTo(0.2f)
+      deltaOffsetY.snapTo(8f)
+      deltaScale.snapTo(0.72f)
       launch { deltaAlpha.animateTo(1f, tween(220)) }
-      launch { deltaOffsetY.animateTo(-8f, spring(dampingRatio = 0.7f, stiffness = 320f)) }
+      launch { deltaOffsetY.animateTo(-4f, spring(dampingRatio = 0.7f, stiffness = 320f)) }
       launch { deltaScale.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 380f)) }
-      delay(1650L)
-      launch { deltaAlpha.animateTo(0f, tween(420, easing = FastOutSlowInEasing)) }
+    } else {
+      deltaAlpha.snapTo(0f)
     }
   }
 

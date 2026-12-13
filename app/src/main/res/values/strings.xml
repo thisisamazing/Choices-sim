@@ -21,12 +21,15 @@
     <!-- Radar Summary -->
     <string name="radar_average_format">Μέσος όρος: %1$d/100</string>
     <string name="radar_lowest_format">Χαμηλότερη μπάρα: %1$s (%2$d)</string>
+    <string name="radar_last_changes_label">Αλλαγές προηγούμενου γύρου:</string>
 
     <!-- Game Screen -->
     <string name="header_time_format">%1$s Λυκείου · Κεφ. %2$d · Εβδ. %3$d</string>
     <string name="header_turn_format">Βήμα %1$d/%2$d</string>
     <string name="action_finish_now">Τέλος</string>
     <string name="action_finish_now_desc">Μετάβαση στην τελική οθόνη</string>
+    <string name="action_submit">Υποβολή</string>
+    <string name="action_undo">Undo · Αναίρεση</string>
     <string name="debug_toggle_desc">Εναλλαγή πίνακα αποσφαλμάτωσης</string>
     <string name="debug_panel_title">Πίνακας Ελέγχου (Debug)</string>
     <string name="debug_calls_format">Κλήσεις συνεδρίας: %1$d / %2$d</string>
@@ -39,10 +42,10 @@
     <string name="scene_loading_subtitle">Εβδομάδα %1$d · Μέγιστη αναμονή 12 δευτερόλεπτα</string>
     <string name="scene_loading_skip_button">Γρήγορη συνέχεια τώρα</string>
     <string name="choices_loading_label">Φόρτωση επιλογών…</string>
-    <string name="choices_section_title">Επιλογές</string>
+    <string name="choices_section_title">Επιλογές (διάλεξε 1 από τις 4 ή γράψε τη δική σου)</string>
     <string name="risk_format">Ρίσκο %1$d%% · %2$s (%3$d/5)</string>
     <string name="risk_disclaimer">Τα ποσοστά είναι μηχανισμός του παιχνιδιού, όχι πραγματικά στατιστικά.</string>
-    <string name="custom_input_title">Ή γράψε τη δική σου επιλογή (4η επιλογή)</string>
+    <string name="custom_input_title">Ή γράψε τη δική σου επιλογή (5η επιλογή)</string>
     <string name="custom_input_placeholder">Π.χ. «Μιλάω ήρεμα με τη φίλη μου και πάω σπίτι»...</string>
     <string name="custom_input_send_desc">Αποστολή δικής σου επιλογής</string>
     <string name="safety_title">Στιγμή Φροντίδας</string>
@@ -51,6 +54,7 @@
 
     <!-- End Screen -->
     <string name="end_subtitle">Η προσομοίωση ολοκληρώθηκε — δες το προφίλ και την τελική σου ισορροπία</string>
+    <string name="end_future_outlooks_title">Προοπτικές Μέλλοντος (Πιθανότητες)</string>
     <string name="end_epilogue_title">Επίλογος · Το ταξίδι στο χρόνο</string>
     <string name="end_habits_title">Συνήθειες &amp; Ρουτίνες</string>
     <string name="end_restart_button">Νέα Προσομοίωση</string>

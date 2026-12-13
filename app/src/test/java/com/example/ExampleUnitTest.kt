@@ -86,13 +86,14 @@ class ExampleUnitTest {
 
       val state = viewModel.gameState.value
       assertFalse(state.isSceneLoading)
-      assertEquals("fb_A_c1_w1", state.currentScene.sceneId)
+      assertTrue(state.currentScene.sceneId.contains("A_c1_w1_s1"))
+      assertEquals(4, state.currentScene.choices.size)
       assertNotNull(state.lastError)
       assertTrue(state.lastError!!.contains("Simulated timeout"))
     }
 
   @Test
-  fun intro_flow_and_scene_choice_clamps_ranges_and_updates_habits() =
+  fun intro_flow_and_select_submit_choice_clamps_ranges_and_advances_scene() =
     runTest(testDispatcher) {
       val fakeGateway = FakeEngineGateway()
       val viewModel = GameViewModel(fakeGateway)
@@ -109,17 +110,22 @@ class ExampleUnitTest {
 
       assertEquals(AppScreen.GAME, viewModel.gameState.value.screen)
       assertEquals(1, viewModel.gameState.value.apiCallsUsed)
+      assertEquals(4, viewModel.gameState.value.currentScene.choices.size)
 
       val careerBefore = viewModel.gameState.value.bars.valueOf(LifeAxis.CAREER_SCHOOL)
       val choice = viewModel.gameState.value.currentScene.choices.first()
-      viewModel.chooseSceneOption(choice)
+      viewModel.selectSceneChoice(choice.id)
+      assertEquals(choice.id, viewModel.gameState.value.selectedChoiceId)
+      viewModel.submitCurrentChoice()
       advanceUntilIdle()
 
       val after = viewModel.gameState.value
       // Model proposed 99..99, code must clamp to <= 8 (max change 8 per choice in Section 3)
       assertTrue(after.bars.valueOf(LifeAxis.CAREER_SCHOOL) <= careerBefore + 8)
-      assertEquals(2, after.week)
-      assertEquals(8, after.day)
+      assertEquals(1, after.week)
+      assertEquals(2, after.sceneInWeek)
+      assertEquals(2, after.day)
+      assertTrue(after.canUndo)
       assertEquals(2, after.apiCallsUsed)
     }
 
@@ -205,7 +211,7 @@ class ExampleUnitTest {
   }
 
   @Test
-  fun full_three_year_campaign_runs_53_weeks_across_A_B_C_before_ending() =
+  fun full_three_year_campaign_runs_276_scenes_across_A_B_C_before_ending() =
     runTest(testDispatcher) {
       val viewModel = GameViewModel(FakeEngineGateway())
       repeat(5) { step ->
@@ -214,29 +220,62 @@ class ExampleUnitTest {
       }
       advanceUntilIdle()
 
-      assertEquals(53, viewModel.gameState.value.maxTurns)
+      assertEquals(276, viewModel.gameState.value.maxTurns)
 
-      // Play 52 turns -> must still be on GAME screen in Year C Chapter 3 Week 3
-      repeat(52) {
+      // Play 275 turns -> must still be on GAME screen in Year C Chapter 3 Week 3 Scene 4
+      repeat(275) {
         assertEquals(AppScreen.GAME, viewModel.gameState.value.screen)
         viewModel.chooseSceneOption(viewModel.gameState.value.currentScene.choices.first())
         advanceUntilIdle()
       }
 
-      val lastWeek = viewModel.gameState.value
-      assertEquals(AppScreen.GAME, lastWeek.screen)
-      assertEquals("C", lastWeek.year)
-      assertEquals(3, lastWeek.chapter)
-      assertEquals(3, lastWeek.week)
+      val lastScene = viewModel.gameState.value
+      assertEquals(AppScreen.GAME, lastScene.screen)
+      assertEquals("C", lastScene.year)
+      assertEquals(3, lastScene.chapter)
+      assertEquals(3, lastScene.week)
+      assertEquals(4, lastScene.sceneInWeek)
 
-      // 53rd turn finishes Γ' Λυκείου and moves to END
-      viewModel.chooseSceneOption(lastWeek.currentScene.choices.first())
+      // 276th turn finishes Γ' Λυκείου and moves to END
+      viewModel.chooseSceneOption(lastScene.currentScene.choices.first())
       advanceUntilIdle()
       assertEquals(AppScreen.END, viewModel.gameState.value.screen)
     }
 
   @Test
-  fun valid_free_text_choice_advances_week_and_updates_action_note() =
+  fun undo_restores_previous_scene_bars_and_turn_count() =
+    runTest(testDispatcher) {
+      val viewModel = GameViewModel(FakeEngineGateway())
+      repeat(5) { step ->
+        val question = viewModel.gameState.value.introQuestions[step]
+        viewModel.selectIntroOption(question.options.first())
+      }
+      advanceUntilIdle()
+
+      val initialSnapshot = viewModel.gameState.value
+      assertFalse(initialSnapshot.canUndo)
+
+      val choice = initialSnapshot.currentScene.choices.first()
+      viewModel.selectSceneChoice(choice.id)
+      viewModel.submitCurrentChoice()
+      advanceUntilIdle()
+
+      val afterSubmit = viewModel.gameState.value
+      assertEquals(2, afterSubmit.turnCount)
+      assertTrue(afterSubmit.canUndo)
+
+      viewModel.undoLastTurn()
+      advanceUntilIdle()
+
+      val restored = viewModel.gameState.value
+      assertEquals(1, restored.turnCount)
+      assertEquals(initialSnapshot.bars, restored.bars)
+      assertEquals(initialSnapshot.currentScene.sceneId, restored.currentScene.sceneId)
+      assertFalse(restored.canUndo)
+    }
+
+  @Test
+  fun valid_free_text_choice_advances_scene_and_updates_action_note() =
     runTest(testDispatcher) {
       val viewModel = GameViewModel(FakeEngineGateway())
       repeat(5) { step ->
@@ -251,20 +290,43 @@ class ExampleUnitTest {
       advanceUntilIdle()
 
       val after = viewModel.gameState.value
-      assertEquals(2, after.week)
+      assertEquals(2, after.sceneInWeek)
       assertEquals("", after.customInputText)
       assertTrue(after.bars.valueOf(LifeAxis.FAMILY) > familyBefore)
       assertTrue(after.lastActionNote.orEmpty().contains("Δική σου επιλογή"))
     }
 
   @Test
-  fun chapter_fallbacks_cover_all_years_and_fallback_free_text_classifies_greek_inputs() {
-    val a6 = MockGameRepository.getFallbackSceneForWeek("A", 6, 1)
-    val b2 = MockGameRepository.getFallbackSceneForWeek("B", 2, 1)
-    val c3 = MockGameRepository.getFallbackSceneForWeek("C", 3, 2)
-    assertTrue(a6.title.isNotBlank() && a6.choices.size == 3)
-    assertTrue(b2.title.isNotBlank() && b2.choices.size == 3)
-    assertTrue(c3.title.isNotBlank() && c3.choices.size == 3)
+  fun chapter_fallbacks_have_4_choices_with_negative_option_and_outlooks_sum_to_100() {
+    val a6 = MockGameRepository.getFallbackSceneForWeek("A", 6, 1, sceneInWeek = 1)
+    val a6s2 = MockGameRepository.getFallbackSceneForWeek("A", 6, 1, sceneInWeek = 2, usedSceneIds = setOf(a6.sceneId))
+    val b2 = MockGameRepository.getFallbackSceneForWeek("B", 2, 1, sceneInWeek = 1)
+    val c3 = MockGameRepository.getFallbackSceneForWeek("C", 3, 2, sceneInWeek = 1)
+
+    listOf(a6, a6s2, b2, c3).forEach { scene ->
+      assertTrue(scene.title.isNotBlank())
+      assertEquals(4, scene.choices.size)
+      assertTrue(scene.choices.any { c -> c.effectRanges.values.any { it.first < 0 } })
+    }
+    assertTrue(a6.sceneId != a6s2.sceneId)
+
+    // Verify 3 ranked future outlooks summing strictly to 100% across diverse bar profiles
+    val base = MockGameRepository.createInitialGameState()
+    val profiles =
+      listOf(
+        base,
+        base.copy(bars = LifeBars(LifeAxis.entries.associateWith { 85 })),
+        base.copy(bars = LifeBars(LifeAxis.entries.associateWith { 25 })),
+        base.copy(bars = LifeBars(mapOf(LifeAxis.CAREER_SCHOOL to 90, LifeAxis.MONEY to 80, LifeAxis.HEALTH to 30, LifeAxis.FRIENDSHIPS to 20, LifeAxis.FAMILY to 40, LifeAxis.HAPPINESS to 35))),
+      )
+    profiles.forEach { st ->
+      val outlooks = MockGameRepository.buildFutureOutlooks(st)
+      assertEquals(3, outlooks.size)
+      assertEquals(listOf(1, 2, 3), outlooks.map { it.rank })
+      assertEquals(100, outlooks.sumOf { it.probabilityPercent })
+      assertTrue(outlooks[0].probabilityPercent >= outlooks[1].probabilityPercent)
+      assertTrue(outlooks[1].probabilityPercent >= outlooks[2].probabilityPercent)
+    }
 
     val sleepReply = com.example.ai.fallbackFreeTextClassification("πάω να κοιμηθώ νωρίς")
     assertEquals("αποχώρηση", sleepReply.category)
@@ -288,7 +350,14 @@ class ExampleUnitTest {
       if (throwOnScene) {
         throw IllegalStateException("Simulated timeout or invalid JSON")
       }
-      val base = MockGameRepository.getFallbackSceneForWeek(state.year, state.chapter, state.week)
+      val base =
+        MockGameRepository.getFallbackSceneForWeek(
+          year = state.year,
+          chapter = state.chapter,
+          week = state.week,
+          sceneInWeek = state.sceneInWeek,
+          usedSceneIds = state.recentSceneIds.toSet(),
+        )
       val patchedChoices =
         base.choices.mapIndexed { idx, choice ->
           if (idx == 0) {

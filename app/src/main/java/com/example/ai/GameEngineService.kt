@@ -172,7 +172,7 @@ class FirebaseAiEngineGateway(context: Context) : GameEngineGateway {
                         ),
                     )
                 ),
-              description = "Exactly 3 choices",
+              description = "Exactly 4 choices, including at least one clearly negative/negligent option",
             ),
           "free_text_enabled" to Schema.boolean(),
           "seeds_to_add" to
@@ -322,7 +322,13 @@ class FirebaseAiEngineGateway(context: Context) : GameEngineGateway {
         if (state.pendingAdultSupportScene) {
           MockGameRepository.getAdultSupportScene(state.year, state.chapter, state.week)
         } else {
-          MockGameRepository.getFallbackSceneForWeek(state.year, state.chapter, state.week)
+          MockGameRepository.getFallbackSceneForWeek(
+            year = state.year,
+            chapter = state.chapter,
+            week = state.week,
+            sceneInWeek = state.sceneInWeek,
+            usedSceneIds = state.recentSceneIds.toSet(),
+          )
         }
 
       if (remainingCalls <= 0) {
@@ -510,6 +516,7 @@ class FirebaseAiEngineGateway(context: Context) : GameEngineGateway {
       put("year", state.year)
       put("chapter", state.chapter)
       put("week", state.week)
+      put("scene_in_week", state.sceneInWeek)
       put("turn", state.turnCount)
       put("bars", barsJson)
       put("habits", habitsJson)
@@ -535,15 +542,22 @@ class FirebaseAiEngineGateway(context: Context) : GameEngineGateway {
       } else {
         ""
       }
+    val recentAvoidance =
+      if (state.recentSceneSummaries.isNotEmpty()) {
+        "ΑΠΑΓΟΡΕΥΕΤΑΙ να επαναλάβεις ή να μοιάζεις με τις πρόσφατες σκηνές: ${state.recentSceneSummaries.joinToString(" | ")}"
+      } else {
+        ""
+      }
 
     return """
       ENDPOINT: /api/scene
       allowed_bar_delta_range: [-8, 8] (κάθε επιλογή αγγίζει 1 ή 2 μπάρες)
-      chapter_focus: $chapterFocus
+      chapter_focus: $chapterFocus (σκηνή ${state.sceneInWeek})
       $panhellenicInfo
       $adultPrompt
+      $recentAvoidance
       state: ${buildStateJson(state)}
-      Γράψε σκηνή 3–5 προτάσεων στα ελληνικά (β' ενικό) με 3 ισορροπημένες επιλογές (JSON τμήματος 11).
+      Γράψε ΝΕΑ, πρωτότυπη σκηνή 3–5 προτάσεων στα ελληνικά (β' ενικό) με ΑΚΡΙΒΩΣ 4 επιλογές: 3 ρεαλιστικές/θετικές ή ουδέτερες επιλογές ΚΑΙ 1 ξεκάθαρα αρνητική/αμελή επιλογή (π.χ. «Δεν διαβάζω καθόλου», «Το αγνοώ», «Λέω ψέματα» με αρνητικά effects). (JSON τμήματος 11)
     """.trimIndent()
   }
 
@@ -571,16 +585,18 @@ object InstructionsJsonParser {
 
   fun parseAndValidateScene(rawJson: String, state: GameState): SceneData {
     val root = JSONObject(rawJson)
-    val sceneId = root.optString("scene_id", "scene_${state.year}_${state.chapter}_${state.week}").trim()
-      .ifEmpty { "scene_${state.year}_${state.chapter}_${state.week}" }
+    val baseId = "scene_${state.year}_${state.chapter}_${state.week}_s${state.sceneInWeek}"
+    val rawSceneId = root.optString("scene_id", baseId).trim().ifEmpty { baseId }
+    val sceneId =
+      if (rawSceneId in state.recentSceneIds) "${rawSceneId}_t${state.turnCount}" else rawSceneId
     val text = root.getString("text").trim()
     require(text.isNotEmpty()) { "Missing scene text" }
 
     val choicesArr = root.getJSONArray("choices")
-    require(choicesArr.length() >= 3) { "Expected 3 choices, got ${choicesArr.length()}" }
+    require(choicesArr.length() >= 3) { "Expected at least 3 choices, got ${choicesArr.length()}" }
 
-    val choices =
-      (0 until minOf(3, choicesArr.length())).map { idx ->
+    val parsedChoices =
+      (0 until minOf(4, choicesArr.length())).map { idx ->
         val obj = choicesArr.getJSONObject(idx)
         val id = obj.optString("id", "c${idx + 1}").trim().ifEmpty { "c${idx + 1}" }
         val label = obj.getString("label").trim()
@@ -626,7 +642,36 @@ object InstructionsJsonParser {
               consequence = consequence,
             ),
         )
+      }.toMutableList()
+
+    // Ensure every scene ALWAYS has 4 choices and at least one clearly negative option.
+    val negativeFallback =
+      ChoiceOption(
+        id = "c4_neg",
+        label = "Δεν διαβάζω και αδιαφορώ για τις συνέπειες",
+        category = "Ρίσκο",
+        effectRanges = mapOf(LifeAxis.CAREER_SCHOOL to -6..-3, LifeAxis.HAPPINESS to -3..-1),
+        risk =
+          ChoiceRisk(
+            probability = 0.70,
+            severityScore = 3,
+            consequence = "Η αδιαφορία αφήνει πίσω τους στόχους σου.",
+          ),
+      )
+
+    if (parsedChoices.size < 4) {
+      while (parsedChoices.size < 4) {
+        val nextIdx = parsedChoices.size + 1
+        parsedChoices +=
+          if (nextIdx == 4) {
+            negativeFallback
+          } else {
+            negativeFallback.copy(id = "c$nextIdx")
+          }
       }
+    } else if (parsedChoices.none { opt -> opt.effectRanges.values.any { it.first < 0 } }) {
+      parsedChoices[3] = negativeFallback
+    }
 
     val freeTextEnabled = root.optBoolean("free_text_enabled", true)
 
@@ -667,10 +712,10 @@ object InstructionsJsonParser {
 
     return SceneData(
       sceneId = sceneId,
-      tag = "Κεφ. ${state.chapter} · Εβδ. ${state.week}",
+      tag = "Κεφ. ${state.chapter} · Εβδ. ${state.week} · #${state.sceneInWeek}",
       title = MockGameRepository.chapterTitleFor(state.year, state.chapter, state.week),
       text = text,
-      choices = choices,
+      choices = parsedChoices,
       freeTextEnabled = freeTextEnabled,
       seedsToAdd = seedsToAdd,
       habitUpdates = habitUpdates,

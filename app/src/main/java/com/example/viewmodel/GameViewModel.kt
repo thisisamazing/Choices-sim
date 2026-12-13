@@ -32,6 +32,20 @@ class GameViewModel(
   val gameState: StateFlow<GameState> = _gameState.asStateFlow()
 
   private var activeEngineJob: Job? = null
+  private val undoStack = ArrayDeque<GameState>()
+
+  private fun pushUndoSnapshot(snapshot: GameState) {
+    if (undoStack.size >= 25) {
+      undoStack.removeFirst()
+    }
+    undoStack.addLast(
+      snapshot.copy(
+        isSceneLoading = false,
+        selectedChoiceId = null,
+        customInputText = "",
+      )
+    )
+  }
 
   fun selectIntroOption(option: IntroOption) {
     var shouldFetchFirstScene = false
@@ -116,10 +130,17 @@ class GameViewModel(
         if (state.pendingAdultSupportScene) {
           MockGameRepository.getAdultSupportScene(state.year, state.chapter, state.week)
         } else {
-          MockGameRepository.getFallbackSceneForWeek(state.year, state.chapter, state.week)
+          MockGameRepository.getFallbackSceneForWeek(
+            year = state.year,
+            chapter = state.chapter,
+            week = state.week,
+            sceneInWeek = state.sceneInWeek,
+            usedSceneIds = state.recentSceneIds.toSet(),
+          )
         }
       state.copy(
         currentScene = fallback,
+        selectedChoiceId = null,
         isSceneLoading = false,
         pendingAdultSupportScene = false,
         lastEndpointStatus = "/api/scene · Γρήγορη συνέχεια (Fallback εβδ. ${state.week})",
@@ -127,11 +148,48 @@ class GameViewModel(
     }
   }
 
+  fun selectSceneChoice(choiceId: String) {
+    _gameState.update { state ->
+      if (state.isSceneLoading || state.activeSafetyAlert != null) return@update state
+      state.copy(
+        selectedChoiceId = choiceId,
+        customInputText = "",
+      )
+    }
+  }
+
+  fun submitCurrentChoice() {
+    val current = _gameState.value
+    if (current.isSceneLoading || current.activeSafetyAlert != null) return
+    val selectedId = current.selectedChoiceId
+    if (selectedId != null) {
+      val choice = current.currentScene.choices.firstOrNull { it.id == selectedId } ?: return
+      chooseSceneOption(choice)
+    } else if (current.customInputText.isNotBlank()) {
+      submitCustomChoice()
+    }
+  }
+
+  fun undoLastTurn() {
+    if (undoStack.isEmpty()) return
+    activeEngineJob?.cancel()
+    val previous = undoStack.removeLast()
+    _gameState.value =
+      previous.copy(
+        isSceneLoading = false,
+        canUndo = undoStack.isNotEmpty(),
+        selectedChoiceId = null,
+        customInputText = "",
+      )
+  }
+
   fun chooseSceneOption(choice: ChoiceOption) {
     val current = _gameState.value
     if (current.isSceneLoading || current.activeSafetyAlert != null) return
 
-    val rng = Random(current.sessionSeed + current.day * 97L + choice.id.hashCode())
+    pushUndoSnapshot(current)
+
+    val rng = Random(current.sessionSeed + current.turnCount * 97L + choice.id.hashCode())
 
     // Section 3 & 5: Code computes exact bar changes within choice effectRanges (clamped -8..8)
     val rolledBarDeltas =
@@ -182,7 +240,12 @@ class GameViewModel(
   }
 
   fun updateCustomInput(text: String) {
-    _gameState.update { it.copy(customInputText = text) }
+    _gameState.update { state ->
+      state.copy(
+        customInputText = text,
+        selectedChoiceId = if (text.isNotEmpty()) null else state.selectedChoiceId,
+      )
+    }
   }
 
   fun submitCustomChoice() {
@@ -270,7 +333,8 @@ class GameViewModel(
           normalizedCategory == "ειλικρινής εξομολόγηση" ||
             normalizedCategory == "ζήτηση βοήθειας"
 
-        _gameState.update { s -> s.copy(customInputText = "") }
+        pushUndoSnapshot(stateSnapshot)
+        _gameState.update { s -> s.copy(customInputText = "", selectedChoiceId = null) }
 
         val reachedEnd =
           applyTurnOutcome(
@@ -295,6 +359,7 @@ class GameViewModel(
 
   fun restartSimulation() {
     activeEngineJob?.cancel()
+    undoStack.clear()
     _gameState.value = MockGameRepository.createInitialGameState(System.currentTimeMillis())
   }
 
@@ -302,14 +367,20 @@ class GameViewModel(
     activeEngineJob?.cancel()
     activeEngineJob =
       viewModelScope.launch {
-        _gameState.update { it.copy(isSceneLoading = true) }
+        _gameState.update { it.copy(isSceneLoading = true, selectedChoiceId = null) }
         val state = _gameState.value
         val remaining = (state.maxCallsPerSession - state.apiCallsUsed).coerceAtLeast(0)
         val fallback =
           if (state.pendingAdultSupportScene) {
             MockGameRepository.getAdultSupportScene(state.year, state.chapter, state.week)
           } else {
-            MockGameRepository.getFallbackSceneForWeek(state.year, state.chapter, state.week)
+            MockGameRepository.getFallbackSceneForWeek(
+              year = state.year,
+              chapter = state.chapter,
+              week = state.week,
+              sceneInWeek = state.sceneInWeek,
+              usedSceneIds = state.recentSceneIds.toSet(),
+            )
           }
 
         try {
@@ -437,8 +508,18 @@ class GameViewModel(
           }
         }
 
-      // 4. Advance calendar (Year A: 8 chapters x 4 weeks; B: 4 chapters x 3 weeks; C: 3 chapters x 3 weeks = 53)
-      var nextWeek = state.week + if (advanceWeek) 1 else 0
+      // 4. Advance calendar across full 276 scenes
+      // (Year A: 8 ch × 4 wk × 6 scenes = 192; B: 4 ch × 3 wk × 4 scenes = 48; C: 3 ch × 3 wk × 4 scenes = 36)
+      val scenesInWeek = if (state.year == "A") 6 else 4
+      var nextSceneInWeek = state.sceneInWeek + if (advanceWeek) 1 else 0
+      var nextWeek = state.week
+      var weekAdvanced = false
+      if (nextSceneInWeek > scenesInWeek) {
+        nextSceneInWeek = 1
+        nextWeek += 1
+        weekAdvanced = true
+      }
+
       var nextChapter = state.chapter
       var nextYear = state.year
       val weeksInChapter = if (state.year == "A") 4 else 3
@@ -466,10 +547,16 @@ class GameViewModel(
         }
       }
 
+      val calibratedNextDay = state.day + if (weekAdvanced) 2 else 1
+
       // 5. Section 1.7: Happiness < 30 for 2 weeks triggers mandatory adult support scene
       val lowHappinessStreak =
-        if (updatedBars.valueOf(LifeAxis.HAPPINESS) < 30) state.happinessBelow30Weeks + 1 else 0
-      val requireAdultScene = lowHappinessStreak >= 2
+        if (weekAdvanced) {
+          if (updatedBars.valueOf(LifeAxis.HAPPINESS) < 30) state.happinessBelow30Weeks + 1 else 0
+        } else {
+          state.happinessBelow30Weeks
+        }
+      val requireAdultScene = weekAdvanced && lowHappinessStreak >= 2
 
       // 6. Update branch (Section 9)
       val computedBranch =
@@ -492,13 +579,19 @@ class GameViewModel(
       reachedEnd = completedHighSchool || state.turnCount >= state.maxTurns
 
       val summarySnippet = "${state.historySummary} $actionNote".trim().takeLast(600)
+      val updatedRecentIds =
+        (state.recentSceneIds + state.currentScene.sceneId).distinct().takeLast(36)
+      val sceneSnippet = "${state.currentScene.title}: ${state.currentScene.text.take(65)}"
+      val updatedRecentSummaries =
+        (state.recentSceneSummaries + sceneSnippet).distinct().takeLast(12)
 
       state.copy(
         screen = if (reachedEnd) AppScreen.END else AppScreen.GAME,
-        day = nextDay,
+        day = calibratedNextDay,
         year = nextYear,
         chapter = nextChapter,
         week = nextWeek,
+        sceneInWeek = nextSceneInWeek,
         bars = updatedBars,
         habits = updatedHabits,
         seeds = mergedSeeds,
@@ -507,9 +600,13 @@ class GameViewModel(
         historySummary = summarySnippet,
         happinessBelow30Weeks = lowHappinessStreak,
         pendingAdultSupportScene = requireAdultScene,
+        selectedChoiceId = null,
+        canUndo = undoStack.isNotEmpty(),
         lastDeltas = cleanDeltas,
         deltaSequenceId = state.deltaSequenceId + 1L,
         lastActionNote = actionNote,
+        recentSceneIds = updatedRecentIds,
+        recentSceneSummaries = updatedRecentSummaries,
         turnCount = if (reachedEnd) state.maxTurns else nextTurn,
       )
     }

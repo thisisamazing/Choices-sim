@@ -82,7 +82,9 @@ fun ChoicesSimApp() {
           AppScreen.GAME ->
             GameScreen(
               state = state,
-              onChooseOption = gameViewModel::chooseSceneOption,
+              onSelectChoice = gameViewModel::selectSceneChoice,
+              onSubmitSelection = gameViewModel::submitCurrentChoice,
+              onUndo = gameViewModel::undoLastTurn,
               onCustomInputChange = gameViewModel::updateCustomInput,
               onSubmitCustomChoice = gameViewModel::submitCustomChoice,
               onFinishEarly = gameViewModel::finishGameEarly,

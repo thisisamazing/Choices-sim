@@ -1,0 +1,6 @@
+{
+  "name": "Choices Sim",
+  "description": "Διαδραστική προσομοίωση επιλογών ζωής στα Ελληνικά με ραντάρ 6 αξόνων.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

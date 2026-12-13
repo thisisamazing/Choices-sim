@@ -1,0 +1,56 @@
+<resources>
+    <string name="app_name">Choices Sim</string>
+
+    <!-- Intro Screen -->
+    <string name="intro_badge">Η γνωριμία</string>
+    <string name="intro_test_mode_notice">Λειτουργία δοκιμής (Test Mode) · Δωρεάν έκδοση</string>
+    <string name="intro_progress_format">Ερώτηση %1$d από %2$d</string>
+    <string name="intro_step_format">Βήμα %1$d</string>
+    <string name="intro_back_desc">Προηγούμενη ερώτηση</string>
+    <string name="intro_unsure_option">Δεν είμαι σίγουρη</string>
+    <string name="intro_unsure_subtitle">Θα αφήσουμε την πορεία σου να το δείξει</string>
+
+    <!-- Radar Axes -->
+    <string name="axis_health">Υγεία</string>
+    <string name="axis_happiness">Ευτυχία</string>
+    <string name="axis_money">Χρήματα</string>
+    <string name="axis_friendships">Φιλίες</string>
+    <string name="axis_family">Οικογένεια</string>
+    <string name="axis_career_school">Καριέρα/Σχολείο</string>
+
+    <!-- Radar Summary -->
+    <string name="radar_average_format">Μέσος όρος: %1$d/100</string>
+    <string name="radar_lowest_format">Χαμηλότερη μπάρα: %1$s (%2$d)</string>
+
+    <!-- Game Screen -->
+    <string name="header_time_format">%1$s Λυκείου · Κεφ. %2$d · Εβδ. %3$d</string>
+    <string name="header_turn_format">Μέρα %1$d</string>
+    <string name="action_finish_now">Τέλος</string>
+    <string name="action_finish_now_desc">Μετάβαση στην τελική οθόνη</string>
+    <string name="debug_toggle_desc">Εναλλαγή πίνακα αποσφαλμάτωσης</string>
+    <string name="debug_panel_title">Πίνακας Ελέγχου (Debug)</string>
+    <string name="debug_calls_format">Κλήσεις συνεδρίας: %1$d / %2$d</string>
+    <string name="debug_model_format">Μοντέλο: %1$s</string>
+    <string name="debug_branch_format">Κλάδος: %1$s · Ημέρα %2$d · Κεφ. %3$d</string>
+    <string name="debug_status_format">Κατάσταση: %1$s</string>
+    <string name="debug_last_error_format">Τελευταίο σφάλμα: %1$s</string>
+    <string name="debug_no_error">Κανένα</string>
+    <string name="scene_loading_label">Ετοιμάζεται η επόμενη σκηνή…</string>
+    <string name="scene_loading_subtitle">Εβδομάδα %1$d · Μέγιστη αναμονή 12 δευτερόλεπτα</string>
+    <string name="scene_loading_skip_button">Γρήγορη συνέχεια τώρα</string>
+    <string name="choices_loading_label">Φόρτωση επιλογών…</string>
+    <string name="choices_section_title">Επιλογές</string>
+    <string name="risk_format">Ρίσκο %1$d%% · %2$s (%3$d/5)</string>
+    <string name="risk_disclaimer">Τα ποσοστά είναι μηχανισμός του παιχνιδιού, όχι πραγματικά στατιστικά.</string>
+    <string name="custom_input_placeholder">Γράψε τη δική σου επιλογή...</string>
+    <string name="custom_input_send_desc">Αποστολή δικής σου επιλογής</string>
+    <string name="safety_title">Στιγμή Φροντίδας</string>
+    <string name="safety_helpline_note">Αν νιώθεις πίεση ή δυσκολία, μίλησε με έναν ενήλικα που εμπιστεύεσαι ή κάλεσε:\n• 1056 – Εθνική Γραμμή SOS για Παιδιά, Έφηβους και Γονείς (24/7, δωρεάν, για άμεση στήριξη, κακοποίηση, bullying ή κίνδυνο).\n• 116 111 – Ευρωπαϊκή Γραμμή Στήριξης Παιδιών και Εφήβων (δωρεάν, αποκλειστικά για παιδιά και εφήβους έως 18 ετών).</string>
+    <string name="safety_continue_button">Συνέχεια με ασφαλή επιλογή</string>
+
+    <!-- End Screen -->
+    <string name="end_subtitle">Η προσομοίωση ολοκληρώθηκε — δες το προφίλ και την τελική σου ισορροπία</string>
+    <string name="end_epilogue_title">Επίλογος · Το ταξίδι στο χρόνο</string>
+    <string name="end_habits_title">Συνήθειες &amp; Ρουτίνες</string>
+    <string name="end_restart_button">Νέα Προσομοίωση</string>
+</resources>

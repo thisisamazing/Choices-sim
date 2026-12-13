@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choices Sim · Λήψη για Android</title>
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <style>
+    :root {
+      --bg-top: #f7f4ff;
+      --bg-bottom: #eef6ff;
+      --card: #ffffff;
+      --text: #1c1b29;
+      --muted: #5a5870;
+      --primary: #5b4bdb;
+      --primary-dark: #4535c1;
+      --accent-bg: #f1eeff;
+      --border: #e5e1f7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 32px 24px;
+      box-shadow: 0 20px 50px rgba(45, 36, 110, 0.10);
+      text-align: center;
+    }
+
+    .logo {
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      object-fit: cover;
+      box-shadow: 0 10px 24px rgba(91, 75, 219, 0.22);
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent-bg);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 16px 20px;
+      border-radius: 16px;
+      background: var(--primary);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 17px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(91, 75, 219, 0.28);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .download-btn:hover,
+    .download-btn:focus-visible {
+      background: var(--primary-dark);
+    }
+
+    .download-btn:active {
+      transform: scale(0.99);
+    }
+
+    .note {
+      margin: 12px 0 24px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .steps {
+      text-align: left;
+      background: #faf9ff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 18px 16px;
+    }
+
+    .steps h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .steps ol {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .steps li + li {
+      margin-top: 8px;
+    }
+
+    .steps strong {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="./icon.png" alt="Choices Sim logo" />
+    <div class="badge">Android App · APK</div>
+    <h1>Choices Sim</h1>
+    <p class="subtitle">
+      Παιχνίδι επιλογών και συνεπειών στα Ελληνικά. Κατέβασε την εφαρμογή απευθείας στο Android κινητό σου.
+    </p>
+
+    <a class="download-btn" href="./ChoicesSim.apk" download="ChoicesSim.apk">
+      Κατέβασμα για Android (.apk)
+    </a>
+    <p class="note">Δωρεάν εγκατάσταση · Δεν απαιτείται Google Play</p>
+
+    <section class="steps" aria-label="Οδηγίες εγκατάστασης">
+      <h2>Οδηγίες εγκατάστασης (3 βήματα)</h2>
+      <ol>
+        <li>Πάτα <strong>Κατέβασμα για Android (.apk)</strong> και άνοιξε το αρχείο <strong>ChoicesSim.apk</strong> μόλις κατέβει.</li>
+        <li>Αν το κινητό ζητήσει άδεια για εγκατάσταση, πάτα <strong>Ρυθμίσεις</strong> και ενεργοποίησε το <strong>Να επιτρέπεται από αυτήν την πηγή</strong>.</li>
+        <li>Αν εμφανιστεί μήνυμα από το Google Play Protect, πάτα <strong>Περισσότερες λεπτομέρειες</strong> → <strong>Εγκατάσταση ούτως ή άλλως</strong>.</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

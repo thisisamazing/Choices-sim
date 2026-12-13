@@ -24,7 +24,7 @@
 
     <!-- Game Screen -->
     <string name="header_time_format">%1$s Λυκείου · Κεφ. %2$d · Εβδ. %3$d</string>
-    <string name="header_turn_format">Μέρα %1$d</string>
+    <string name="header_turn_format">Βήμα %1$d/%2$d</string>
     <string name="action_finish_now">Τέλος</string>
     <string name="action_finish_now_desc">Μετάβαση στην τελική οθόνη</string>
     <string name="debug_toggle_desc">Εναλλαγή πίνακα αποσφαλμάτωσης</string>
@@ -42,7 +42,8 @@
     <string name="choices_section_title">Επιλογές</string>
     <string name="risk_format">Ρίσκο %1$d%% · %2$s (%3$d/5)</string>
     <string name="risk_disclaimer">Τα ποσοστά είναι μηχανισμός του παιχνιδιού, όχι πραγματικά στατιστικά.</string>
-    <string name="custom_input_placeholder">Γράψε τη δική σου επιλογή...</string>
+    <string name="custom_input_title">Ή γράψε τη δική σου επιλογή (4η επιλογή)</string>
+    <string name="custom_input_placeholder">Π.χ. «Μιλάω ήρεμα με τη φίλη μου και πάω σπίτι»...</string>
     <string name="custom_input_send_desc">Αποστολή δικής σου επιλογής</string>
     <string name="safety_title">Στιγμή Φροντίδας</string>
     <string name="safety_helpline_note">Αν νιώθεις πίεση ή δυσκολία, μίλησε με έναν ενήλικα που εμπιστεύεσαι ή κάλεσε:\n• 1056 – Εθνική Γραμμή SOS για Παιδιά, Έφηβους και Γονείς (24/7, δωρεάν, για άμεση στήριξη, κακοποίηση, bullying ή κίνδυνο).\n• 116 111 – Ευρωπαϊκή Γραμμή Στήριξης Παιδιών και Εφήβων (δωρεάν, αποκλειστικά για παιδιά και εφήβους έως 18 ετών).</string>

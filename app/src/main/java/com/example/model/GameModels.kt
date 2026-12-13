@@ -207,6 +207,6 @@ data class GameState(
   val isDebugPanelVisible: Boolean = false,
   val lastEndpointStatus: String = "Αναμονή εκκίνησης",
   val lastError: String? = null,
-  val maxTurns: Int = 12,
+  val maxTurns: Int = 53,
   val turnCount: Int = 1,
 )

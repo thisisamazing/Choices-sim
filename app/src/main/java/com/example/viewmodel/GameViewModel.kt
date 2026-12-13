@@ -195,12 +195,7 @@ class GameViewModel(
     activeEngineJob?.cancel()
     activeEngineJob =
       viewModelScope.launch {
-        _gameState.update {
-          it.copy(
-            isSceneLoading = true,
-            customInputText = "",
-          )
-        }
+        _gameState.update { it.copy(isSceneLoading = true) }
 
         val current = _gameState.value
         val remaining = (current.maxCallsPerSession - current.apiCallsUsed).coerceAtLeast(0)
@@ -236,11 +231,13 @@ class GameViewModel(
         }
 
         val classification = result.classification
+        val normalizedCategory = classification.category.trim().lowercase()
 
         // Section 1.6 & 11: safety_flag stops scene immediately and shows warm adult/helpline support
         if (!classification.safetyFlag.isNullOrBlank()) {
           _gameState.update { s ->
             s.copy(
+              customInputText = "",
               activeSafetyAlert = classification.reason,
               lastActionNote = null,
             )
@@ -249,33 +246,35 @@ class GameViewModel(
         }
 
         // Section 8 Step 5: "άσχετο" applies -1 Happiness and keeps the same scene
-        if (classification.category.equals("άσχετο", ignoreCase = true)) {
+        if (normalizedCategory == "άσχετο") {
           _gameState.update { s ->
             val penalty = mapOf(LifeAxis.HAPPINESS to -1)
             s.copy(
               bars = s.bars.withDeltas(penalty),
               lastDeltas = penalty,
               deltaSequenceId = s.deltaSequenceId + 1L,
-              lastActionNote = "Η απάντηση δεν σχετίζεται με τη σκηνή (-1 Ευτυχία). Διάλεξε ξανά.",
+              lastActionNote = "Η απάντηση δεν σχετίζεται με τη σκηνή (-1 Ευτυχία). Δοκίμασε ξανά.",
             )
           }
           return@launch
         }
 
         val habitDeltas =
-          when (classification.category) {
+          when (normalizedCategory) {
             "ψέμα" -> mapOf("lying" to 1)
             "ειλικρινής εξομολόγηση" -> mapOf("lying" to -1, "copying" to -1)
             else -> emptyMap()
           }
 
         val admittedHonesty =
-          classification.category == "ειλικρινής εξομολόγηση" ||
-            classification.category == "ζήτηση βοήθειας"
+          normalizedCategory == "ειλικρινής εξομολόγηση" ||
+            normalizedCategory == "ζήτηση βοήθειας"
+
+        _gameState.update { s -> s.copy(customInputText = "") }
 
         val reachedEnd =
           applyTurnOutcome(
-            actionNote = "${classification.category}: ${classification.reason}",
+            actionNote = "Δική σου επιλογή («$freeText»): ${classification.reason}",
             barDeltas = classification.barChanges,
             habitDeltas = habitDeltas,
             newSeeds = emptyList(),
@@ -438,29 +437,32 @@ class GameViewModel(
           }
         }
 
-      // 4. Advance calendar (Year A: 8 chapters x 4 weeks; B: 4 chapters x 3 weeks; C: 3 chapters x 3 weeks)
+      // 4. Advance calendar (Year A: 8 chapters x 4 weeks; B: 4 chapters x 3 weeks; C: 3 chapters x 3 weeks = 53)
       var nextWeek = state.week + if (advanceWeek) 1 else 0
       var nextChapter = state.chapter
       var nextYear = state.year
-      val weeksInChapter = if (nextYear == "A") 4 else 3
+      val weeksInChapter = if (state.year == "A") 4 else 3
       val chaptersInYear =
-        when (nextYear) {
+        when (state.year) {
           "A" -> 8
           "B" -> 4
           else -> 3
         }
 
+      var completedHighSchool = false
       if (nextWeek > weeksInChapter) {
         nextWeek = 1
         nextChapter += 1
         if (nextChapter > chaptersInYear) {
           nextChapter = 1
-          nextYear =
-            when (nextYear) {
-              "A" -> "B"
-              "B" -> "C"
-              else -> "C"
+          when (state.year) {
+            "A" -> nextYear = "B"
+            "B" -> nextYear = "C"
+            else -> {
+              nextYear = "C"
+              completedHighSchool = true
             }
+          }
         }
       }
 
@@ -487,9 +489,9 @@ class GameViewModel(
         )
 
       val nextTurn = state.turnCount + 1
-      reachedEnd = state.turnCount >= state.maxTurns
+      reachedEnd = completedHighSchool || state.turnCount >= state.maxTurns
 
-      val summarySnippet = "${state.historySummary} $actionNote".trim().takeLast(220)
+      val summarySnippet = "${state.historySummary} $actionNote".trim().takeLast(600)
 
       state.copy(
         screen = if (reachedEnd) AppScreen.END else AppScreen.GAME,

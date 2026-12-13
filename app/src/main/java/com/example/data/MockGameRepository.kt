@@ -349,20 +349,437 @@ object MockGameRepository {
       ),
     )
 
+  fun chapterTitleFor(year: String, chapter: Int, week: Int): String =
+    when (year) {
+      "A" ->
+        when (chapter) {
+          1 -> "Κεφ. 1: Η πρώτη εβδομάδα"
+          2 -> "Κεφ. 2: Οι δρόμοι"
+          3 -> "Κεφ. 3: Το πρώτο διαγώνισμα"
+          4 -> "Κεφ. 4: Γιορτές και λεφτά"
+          5 -> "Κεφ. 5: Η εξεταστική"
+          6 -> "Κεφ. 6: Η πρώτη επαφή"
+          7 -> "Κεφ. 7: Το μάθημα του νόμου"
+          else -> "Κεφ. 8: Ο στόχος"
+        }
+      "B" ->
+        when (chapter) {
+          1 -> "Β1: Η νέα ταυτότητα"
+          2 -> "Β2: Η πίεση των βαθμών"
+          3 -> "Β3: Αλλαγή ή επιμονή"
+          else -> "Β4: Καλοκαίρι προετοιμασίας"
+        }
+      else ->
+        when (chapter) {
+          1 -> "Γ1: Προετοιμασία & αιτήσεις"
+          2 -> "Γ2: Η εξεταστική"
+          else -> "Γ3: Οι Πανελλαδικές"
+        }
+    } + " (Εβδ. $week)"
+
+  fun chapterThemeSummary(year: String, chapter: Int, week: Int): String =
+    when (year) {
+      "A" ->
+        when (chapter) {
+          1 -> "Α' Λυκείου · Κεφ. 1 (Σεπτέμβριος): Νέο σχολείο, παρέες, ύπνος/κινητό, ειλικρίνεια."
+          2 -> "Α' Λυκείου · Κεφ. 2 (Οκτώβριος): Οι δρόμοι (παρέα, μοναξιά, ρίσκο, ισορροπία), πίεση ομάδας, ύπνος."
+          3 -> "Α' Λυκείου · Κεφ. 3 (Νοέμβριος): Το πρώτο διαγώνισμα, μελέτη, αντιγραφή, συνέπειες βαθμού."
+          4 -> "Α' Λυκείου · Κεφ. 4 (Δεκέμβριος): Γιορτές και λεφτά, δανεικά μεταξύ φίλων, έξοδα, εμπιστοσύνη."
+          5 -> "Α' Λυκείου · Κεφ. 5 (Ιανουάριος): Εξεταστική Α' Λυκείου, διάβασμα, άγχος, στήριξη οικογένειας."
+          6 -> "Α' Λυκείου · Κεφ. 6 (Φεβρουάριος): Κοινωνική πίεση για αλκοόλ/τσιγάρο, όρια υγείας (χωρίς πληροφορίες ουσιών)."
+          7 -> "Α' Λυκείου · Κεφ. 7 (Μάρτιος–Απρίλιος): Πειρασμός κλοπής μικρής αξίας, νομικές & οικογενειακές συνέπειες ανηλίκων, ομολογία."
+          else -> "Α' Λυκείου · Κεφ. 8 (Ιούνιος): Απολογισμός Α' Λυκείου, επιλογή στόχου, καλοκαιρινά σχέδια."
+        }
+      "B" ->
+        when (chapter) {
+          1 -> "Β' Λυκείου · Β1 (Σεπτέμβριος–Νοέμβριος): Νέα ταυτότητα στο σχολείο, επιβεβαίωση ή αλλαγή στόχου."
+          2 -> "Β' Λυκείου · Β2 (Δεκέμβριος–Φεβρουάριος): Πίεση βαθμών, συνήθειες μελέτης, ύπνου, ακεραιότητας."
+          3 -> "Β' Λυκείου · Β3 (Μάρτιος–Μάιος): Αλλαγή ή επιμονή, επίδραση προηγούμενων επιλογών και στήριξη."
+          else -> "Β' Λυκείου · Β4 (Ιούνιος): Καλοκαίρι προετοιμασίας για Γ' Λυκείου (φροντιστήριο, δουλειά ή ξεκούραση)."
+        }
+      else ->
+        when (chapter) {
+          1 -> "Γ' Λυκείου · Γ1 (Σεπτέμβριος–Δεκέμβριος): Προετοιμασία και αιτήσεις σχολών, ρεαλιστικές εναλλακτικές."
+          2 -> "Γ' Λυκείου · Γ2 (Ιανουάριος–Μάιος): Εντατική εξεταστική, αντοχή, διαχείριση άγχους, παρέα & σπίτι."
+          else -> "Γ' Λυκείου · Γ3 (Ιούνιος): Οι Πανελλαδικές εξετάσεις και τα αποτελέσματα (εβδομάδα $week/3)."
+        }
+    }
+
   /**
-   * Section 12: Week-specific calm fallback scene (no technical errors shown to the player).
+   * Section 9.5: Calculates [min%, max%] success probability range for Panhellenic exams.
+   */
+  fun calculatePanhellenicRange(state: GameState): Pair<Int, Int> {
+    val career = state.bars.valueOf(LifeAxis.CAREER_SCHOOL)
+    val health = state.bars.valueOf(LifeAxis.HEALTH)
+    val studyBonus = ((state.habits["study_routine"]?.count ?: 0).coerceAtMost(6)) * 3
+    val integrityPenalty = ((state.habits["copying"]?.count ?: 0).coerceAtMost(4)) * 4
+    val fatiguePenalty = if (state.habits["sleep_debt"]?.active == true) 6 else 0
+    val goalOffset = if (state.player.goalUnsure) 4 else 0
+
+    val center =
+      (career * 0.72 + health * 0.16 + studyBonus - integrityPenalty - fatiguePenalty + goalOffset)
+        .toInt()
+        .coerceIn(15, 92)
+    val low = (center - 7).coerceIn(10, 90)
+    val high = (center + 8).coerceIn(low + 5, 98)
+    return low to high
+  }
+
+  /**
+   * Section 12: Chapter- and week-specific calm fallback scenes across Α', Β', and Γ' Λυκείου.
    */
   fun getFallbackSceneForWeek(
     year: String,
     chapter: Int,
     week: Int,
   ): SceneData {
+    val sceneId = "fb_${year}_c${chapter}_w$week"
+    val tag = "Κεφ. $chapter · Εβδ. $week"
+
+    if (year == "B") {
+      return when (chapter) {
+        1 ->
+          SceneData(
+            sceneId = sceneId,
+            tag = tag,
+            title = "Νέα χρονιά, νέα ταυτότητα",
+            text =
+              "Στη Β' Λυκείου οι παρέες και οι καθηγητές σε βλέπουν ήδη μέσα από όσα έδειξες πέρυσι. Στο διάλειμμα ανοίγει συζήτηση για το τι κατεύθυνση και στόχο θέλει ο καθένας φέτος. Τι στάση κρατάς;",
+            choices =
+              listOf(
+                ChoiceOption(
+                  id = "c1",
+                  label = "Μιλάς ανοιχτά για τον στόχο σου και ζητάς ιδέες",
+                  category = "Σπουδές",
+                  effectRanges = mapOf(LifeAxis.CAREER_SCHOOL to 3..6, LifeAxis.FRIENDSHIPS to 1..4),
+                  risk = ChoiceRisk(0.15, 1, "Δίνεις καθαρό στίγμα για τη χρονιά σου."),
+                ),
+                ChoiceOption(
+                  id = "c2",
+                  label = "Εστιάζεις πρώτα στην παρέα και αφήνεις τις επιλογές για αργότερα",
+                  category = "Κοινωνικά",
+                  effectRanges = mapOf(LifeAxis.FRIENDSHIPS to 3..6, LifeAxis.CAREER_SCHOOL to -3..-1),
+                  risk = ChoiceRisk(0.35, 2, "Χαλαρό ξεκίνημα, αλλά χάνεις λίγο ρυθμό."),
+                ),
+                ChoiceOption(
+                  id = "c3",
+                  label = "Κρατάς αποστάσεις και οργανώνεις μόνη σου το πρόγραμμά σου",
+                  category = "Αποχώρηση",
+                  effectRanges = mapOf(LifeAxis.CAREER_SCHOOL to 2..5, LifeAxis.FRIENDSHIPS to -3..-1),
+                  risk = ChoiceRisk(0.25, 2, "Περισσότερη συγκέντρωση, λιγότερη επαφή με τους άλλους."),
+                ),
+              ),
+          )
+        2 ->
+          SceneData(
+            sceneId = sceneId,
+            tag = tag,
+            title = "Η πίεση των βαθμών",
+            text =
+              "Τα διαγωνίσματα της Β' Λυκείου πέφτουν μαζεμένα αυτή την εβδομάδα. Έχεις μείνει λίγο πίσω στην ύλη και η κούραση αρχίζει να φαίνεται. Πώς διαχειρίζεσαι τις επόμενες μέρες;",
+            choices =
+              listOf(
+                ChoiceOption(
+                  id = "c1",
+                  label = "Φτιάχνεις ρεαλιστικό πρόγραμμα με σταθερό ύπνο",
+                  category = "Σπουδές",
+                  effectRanges = mapOf(LifeAxis.CAREER_SCHOOL to 3..5, LifeAxis.HEALTH to 2..4),
+                  risk = ChoiceRisk(0.15, 1, "Σταθερή πρόοδος χωρίς εξάντληση."),
+                ),
+                ChoiceOption(
+                  id = "c2",
+                  label = "Μένεις ξύπνια ως αργά για να τα καλύψεις όλα",
+                  category = "Υγεία",
+                  effectRanges = mapOf(LifeAxis.CAREER_SCHOOL to 2..5, LifeAxis.HEALTH to -6..-3),
+                  risk = ChoiceRisk(0.55, 3, "Καλύπτεις ύλη, αλλά χρεώνεις την αντοχή σου."),
+                ),
+                ChoiceOption(
+                  id = "c3",
+                  label = "Ζητάς βοήθεια από καθηγητή ή γονιό για όσα δυσκολεύουν",
+                  category = "Ζήτηση βοήθειας",
+                  effectRanges = mapOf(LifeAxis.FAMILY to 3..5, LifeAxis.CAREER_SCHOOL to 2..4),
+                  risk = ChoiceRisk(0.10, 1, "Μοιράζεσαι την πίεση και βρίσκεις λύση."),
+                ),
+              ),
+            habitUpdates = mapOf("study_routine" to 1),
+          )
+        3 ->
+          SceneData(
+            sceneId = sceneId,
+            tag = tag,
+            title = "Αλλαγή ή επιμονή",
+            text =
+              "Έρχονται στην επιφάνεια συνέπειες από παλαιότερες συνήθειες και επιλογές. Μια συζήτηση με δικούς σου ανθρώπους σε φέρνει μπροστά στο δίλημμα αν θα συνεχίσεις στον ίδιο ρυθμό ή θα αλλάξεις πορεία.",
+            choices =
+              listOf(
+                ChoiceOption(
+                  id = "c1",
+                  label = "Παραδέχεσαι τι δεν δούλεψε και αλλάζεις συνήθεια",
+                  category = "Ειλικρινής εξομολόγηση",
+                  effectRanges = mapOf(LifeAxis.FAMILY to 4..6, LifeAxis.HAPPINESS to 3..5),
+                  risk = ChoiceRisk(0.10, 1, "Κάνεις μια ώριμη διόρθωση πορείας."),
+                ),
+                ChoiceOption(
+                  id = "c2",
+                  label = "Προσπαθείς να τα μπαλώσεις μόνη σου σιωπηλά",
+                  category = "Ψέμα",
+                  effectRanges = mapOf(LifeAxis.HAPPINESS to -4..-2, LifeAxis.FAMILY to -4..-1),
+                  risk = ChoiceRisk(0.45, 3, "Κρατάς το βάρος μέσα σου."),
+                ),
+                ChoiceOption(
+                  id = "c3",
+                  label = "Βάζεις προτεραιότητα στην υγεία και στις καθαρές σχέσεις",
+                  category = "Υγεία",
+                  effectRanges = mapOf(LifeAxis.HEALTH to 3..6, LifeAxis.FRIENDSHIPS to 2..4),
+                  risk = ChoiceRisk(0.15, 1, "Ανακτάς ισορροπία πριν τη Γ' Λυκείου."),
+                ),
+              ),
+          )
+        else ->
+          SceneData(
+            sceneId = sceneId,
+            tag = tag,
+            title = "Το καλοκαίρι πριν τη Γ' Λυκείου",
+            text =
+              "Η Β' Λυκείου κλείνει και μπροστά σου είναι το καλοκαίρι πριν την τελευταία χρονιά. Πρέπει να αποφασίσεις πώς θα μοιράσεις τον χρόνο ανάμεσα σε προετοιμασία, χαρτζιλίκι και ξεκούραση.",
+            choices =
+              listOf(
+                ChoiceOption(
+                  id = "c1",
+                  label = "Κάνεις ήπια προετοιμασία με χρόνο για μπάνια και φίλους",
+                  category = "Σπουδές",
+                  effectRanges = mapOf(LifeAxis.CAREER_SCHOOL to 3..6, LifeAxis.HAPPINESS to 2..4),
+                  risk = ChoiceRisk(0.15, 1, "Ισορροπημένο ξεκίνημα για τη Γ' Λυκείου."),
+                ),
+                ChoiceOption(
+                  id = "c2",
+                  label = "Πιάνεις ελαφριά καλοκαιρινή δουλειά με άδεια γονιών",
+                  category = "Οικονομικά",
+                  effectRanges = mapOf(LifeAxis.MONEY to 4..7, LifeAxis.CAREER_SCHOOL to -2..1),
+                  risk = ChoiceRisk(0.25, 2, "Αποκτάς εμπειρία και χρήματα, με λίγη κούραση."),
+                ),
+                ChoiceOption(
+                  id = "c3",
+                  label = "Αφιερώνεις το καλοκαίρι μόνο σε ξεκούραση και παρέα",
+                  category = "Κοινωνικά",
+                  effectRanges = mapOf(LifeAxis.HEALTH to 3..5, LifeAxis.FRIENDSHIPS to 3..5),
+                  risk = ChoiceRisk(0.35, 2, "Γεμίζεις μπαταρίες, αλλά θα τρέξεις λίγο παραπάνω τον Σεπτέμβρη."),
+                ),
+              ),
+          )
+      }
+    }
+
+    if (year == "C") {
+      return when (chapter) {
+        1 ->
+          SceneData(
+            sceneId = sceneId,
+            tag = tag,
+            title = "Γ' Λυκείου · Στόχοι και αιτήσεις",
+            text =
+              "Η Γ' Λυκείου ξεκινά δυνατά και ήρθε η ώρα να ξεκαθαρίσεις τις σχολές που σε ενδιαφέρουν μαζί με ρεαλιστικές εναλλακτικές. Πώς οργανώνεις τις επιλογές σου;",
+            choices =
+              listOf(
+                ChoiceOption(
+                  id = "c1",
+                  label = "Κρατάς τον βασικό σου στόχο και βάζεις 2–3 εναλλακτικές",
+                  category = "Σπουδές",
+                  effectRanges = mapOf(LifeAxis.CAREER_SCHOOL to 3..6, LifeAxis.HAPPINESS to 2..4),
+                  risk = ChoiceRisk(0.15, 1, "Έχεις πλάνο ασφαλείας χωρίς να χάνεις το όνειρό σου."),
+                ),
+                ChoiceOption(
+                  id = "c2",
+                  label = "Συζητάς με την οικογένεια για να μην νιώθεις μόνη στην απόφαση",
+                  category = "Οικογένεια",
+                  effectRanges = mapOf(LifeAxis.FAMILY to 3..6, LifeAxis.HAPPINESS to 2..4),
+                  risk = ChoiceRisk(0.10, 1, "Νιώθεις στήριξη στις αποφάσεις σου."),
+                ),
+                ChoiceOption(
+                  id = "c3",
+                  label = "Ρισκάρεις μόνο σε μία πολύ απαιτητική σχολή",
+                  category = "Ρίσκο",
+                  effectRanges = mapOf(LifeAxis.CAREER_SCHOOL to 2..5, LifeAxis.HAPPINESS to -4..-1),
+                  risk = ChoiceRisk(0.55, 3, "Μεγάλο κίνητρο, αλλά αυξημένο άγχος."),
+                ),
+              ),
+          )
+        2 ->
+          SceneData(
+            sceneId = sceneId,
+            tag = tag,
+            title = "Η τελική ευθεία πριν τις εξετάσεις",
+            text =
+              "Βρισκόμαστε στην καρδιά της προετοιμασίας. Το διάβασμα, ο ύπνος και η πίεση από το περιβάλλον δοκιμάζουν την αντοχή σου αυτή την εβδομάδα. Πώς αντιδράς;",
+            choices =
+              listOf(
+                ChoiceOption(
+                  id = "c1",
+                  label = "Κρατάς σταθερό διάβασμα με μικρά διαλείμματα και ύπνο",
+                  category = "Υγεία",
+                  effectRanges = mapOf(LifeAxis.HEALTH to 3..5, LifeAxis.CAREER_SCHOOL to 3..5),
+                  risk = ChoiceRisk(0.15, 1, "Προστατεύεις τη διαύγειά σου."),
+                ),
+                ChoiceOption(
+                  id = "c2",
+                  label = "Κλείνεσαι σε ατελείωτες ώρες χωρίς διάλειμμα",
+                  category = "Σπουδές",
+                  effectRanges = mapOf(LifeAxis.CAREER_SCHOOL to 2..6, LifeAxis.HEALTH to -6..-3),
+                  risk = ChoiceRisk(0.55, 3, "Ανεβάζεις ρυθμό, αλλά κινδυνεύεις από κόπωση."),
+                ),
+                ChoiceOption(
+                  id = "c3",
+                  label = "Κάνεις μια ήρεμη βόλτα με φίλη για να αποφορτιστείς",
+                  category = "Φιλία",
+                  effectRanges = mapOf(LifeAxis.FRIENDSHIPS to 3..5, LifeAxis.HAPPINESS to 3..5),
+                  risk = ChoiceRisk(0.20, 1, "Ξελαμπικάρεις και επιστρέφεις πιο ήρεμη."),
+                ),
+              ),
+          )
+        else ->
+          SceneData(
+            sceneId = sceneId,
+            tag = tag,
+            title = "Οι Πανελλαδικές · Η στιγμή της κρίσης",
+            text =
+              "Έφτασαν οι Πανελλαδικές εξετάσεις και οι τελευταίες ημέρες πριν τα αποτελέσματα. Όλες οι μικρές επιλογές των τριών χρόνων βρίσκονται τώρα μπροστά σου. Πώς ζεις αυτές τις μέρες;",
+            choices =
+              listOf(
+                ChoiceOption(
+                  id = "c1",
+                  label = "Μπαίνεις ψύχραιμη και δίνεις τον καλύτερό σου εαυτό",
+                  category = "Σπουδές",
+                  effectRanges = mapOf(LifeAxis.CAREER_SCHOOL to 3..6, LifeAxis.HAPPINESS to 2..5),
+                  risk = ChoiceRisk(0.15, 1, "Η ηρεμία σε βοηθά να αποδώσεις όσα ξέρεις."),
+                ),
+                ChoiceOption(
+                  id = "c2",
+                  label = "Μοιράζεσαι το άγχος με τους γονείς και τους φίλους σου",
+                  category = "Οικογένεια",
+                  effectRanges = mapOf(LifeAxis.FAMILY to 3..6, LifeAxis.FRIENDSHIPS to 2..4),
+                  risk = ChoiceRisk(0.10, 1, "Όποιο κι αν είναι το αποτέλεσμα, δεν είσαι μόνη."),
+                ),
+                ChoiceOption(
+                  id = "c3",
+                  label = "Σχεδιάζεις ήδη εναλλακτικό πλάνο ό,τι κι αν γίνει",
+                  category = "Ειλικρίνεια",
+                  effectRanges = mapOf(LifeAxis.HAPPINESS to 3..5, LifeAxis.CAREER_SCHOOL to 1..4),
+                  risk = ChoiceRisk(0.15, 1, "Ξέρεις ότι μια εξέταση δεν ορίζει όλη τη ζωή σου."),
+                ),
+              ),
+          )
+      }
+    }
+
+    // Year A (Chapters 1..8)
+    if (chapter == 6) {
+      return SceneData(
+        sceneId = sceneId,
+        tag = tag,
+        title = "Η πίεση στο πάρτι",
+        text =
+          "Σε μια βραδινή συγκέντρωση της παρέας, κάποιοι αρχίζουν να πιέζουν τους υπόλοιπους να δοκιμάσουν ποτό ή τσιγάρο για να «δείξουν ότι μεγάλωσαν». Τα βλέμματα στρέφονται πάνω σου. Πώς απαντάς;",
+        choices =
+          listOf(
+            ChoiceOption(
+              id = "c1",
+              label = "Αρνείσαι σταθερά με χιούμορ και αλλάζεις θέμα",
+              category = "Υγεία",
+              effectRanges = mapOf(LifeAxis.HEALTH to 3..6, LifeAxis.HAPPINESS to 2..4),
+              risk = ChoiceRisk(0.20, 1, "Κρατάς τα όριά σου χωρίς ένταση."),
+            ),
+            ChoiceOption(
+              id = "c2",
+              label = "Υποχωρείς στην πίεση της παρέας",
+              category = "Ρίσκο",
+              effectRanges = mapOf(LifeAxis.FRIENDSHIPS to 1..3, LifeAxis.HEALTH to -6..-3),
+              risk = ChoiceRisk(0.70, 4, "Ανοίγει δρόμος σε συνήθεια με κόστος στην υγεία."),
+            ),
+            ChoiceOption(
+              id = "c3",
+              label = "Φεύγεις νωρίτερα και μιλάς σε δικό σου ενήλικα",
+              category = "Ζήτηση βοήθειας",
+              effectRanges = mapOf(LifeAxis.FAMILY to 3..6, LifeAxis.HEALTH to 2..5),
+              risk = ChoiceRisk(0.15, 1, "Προστατεύεις τον εαυτό σου και έχεις στήριξη."),
+            ),
+          ),
+      )
+    }
+
+    if (chapter == 7) {
+      return SceneData(
+        sceneId = sceneId,
+        tag = tag,
+        title = "Η δύσκολη πρόταση",
+        text =
+          "Ένας γνωστός από το σχολείο σου προτείνει να πάρετε κάτι μικρής αξίας από ένα κατάστημα χωρίς να πληρώσετε, λέγοντας πως «δεν θα το καταλάβει κανείς». Νιώθεις πίεση να αποδείξεις κάτι, αλλά ξέρεις τις συνέπειες. Τι κάνεις;",
+        choices =
+          listOf(
+            ChoiceOption(
+              id = "c1",
+              label = "Αρνείσαι κατηγορηματικά και απομακρύνεσαι",
+              category = "Ειλικρίνεια",
+              effectRanges = mapOf(LifeAxis.FAMILY to 3..5, LifeAxis.HAPPINESS to 2..4),
+              risk = ChoiceRisk(0.15, 1, "Μένεις καθαρή και αποφεύγεις νομικό πρόβλημα."),
+            ),
+            ChoiceOption(
+              id = "c2",
+              label = "Δέχεσαι να συμμετέχεις από φόβο μήπως σε κοροϊδέψουν",
+              category = "Ρίσκο",
+              effectRanges = mapOf(LifeAxis.MONEY to 1..3, LifeAxis.FAMILY to -7..-4),
+              risk = ChoiceRisk(0.75, 5, "Μεγάλος κίνδυνος εντοπισμού, κλήσης γονιών και συνεπειών."),
+            ),
+            ChoiceOption(
+              id = "c3",
+              label = "Μιλάς αμέσως σε έναν ενήλικα που εμπιστεύεσαι",
+              category = "Ζήτηση βοήθειας",
+              effectRanges = mapOf(LifeAxis.FAMILY to 4..7, LifeAxis.HAPPINESS to 2..4),
+              risk = ChoiceRisk(0.10, 1, "Ζητάς στήριξη πριν μπλέξεις."),
+            ),
+          ),
+      )
+    }
+
+    if (chapter == 8) {
+      return SceneData(
+        sceneId = sceneId,
+        tag = tag,
+        title = "Το τέλος της Α' Λυκείου & ο στόχος",
+        text =
+          "Η Α' Λυκείου ολοκληρώνεται. Οι καθηγητές και οι γονείς ρωτούν προς τα πού θέλεις να κινηθείς στη συνέχεια και πώς σκέφτεσαι το καλοκαίρι σου. Τι επιλέγεις;",
+        choices =
+          listOf(
+            ChoiceOption(
+              id = "c1",
+              label = "Ορίζεις έναν στόχο σπουδών και ένα ήπιο πλάνο καλοκαιριού",
+              category = "Σπουδές",
+              effectRanges = mapOf(LifeAxis.CAREER_SCHOOL to 3..6, LifeAxis.HAPPINESS to 2..4),
+              risk = ChoiceRisk(0.15, 1, "Κλείνεις τη χρονιά με ξεκάθαρο προσανατολισμό."),
+            ),
+            ChoiceOption(
+              id = "c2",
+              label = "Λες ειλικρινά ότι ψάχνεις ακόμα τι σου ταιριάζει",
+              category = "Ειλικρινής εξομολόγηση",
+              effectRanges = mapOf(LifeAxis.FAMILY to 3..5, LifeAxis.HAPPINESS to 2..5),
+              risk = ChoiceRisk(0.10, 1, "Δίνεις χρόνο στον εαυτό σου να εξερευνήσει."),
+            ),
+            ChoiceOption(
+              id = "c3",
+              label = "Αποφασίζεις να ξεκουραστείς πρώτα με την παρέα σου",
+              category = "Κοινωνικά",
+              effectRanges = mapOf(LifeAxis.FRIENDSHIPS to 3..5, LifeAxis.HEALTH to 2..4),
+              risk = ChoiceRisk(0.20, 1, "Ανακτάς δυνάμεις για τη Β' Λυκείου."),
+            ),
+          ),
+      )
+    }
+
     val slot = ((chapter - 1) * 4 + week) % 6
     return when (slot) {
       1 ->
         SceneData(
-          sceneId = "fb_${year}_c${chapter}_w$week",
-          tag = "Κεφ. $chapter · Εβδ. $week",
+          sceneId = sceneId,
+          tag = tag,
           title = "Η πρώτη μέρα στο διάλειμμα",
           text =
             "Χτυπάει το κουδούνι για το μεγάλο διάλειμμα. Μια ομάδα συμμαθητριών που γελάει κοντά στα παγκάκια σου κάνει νόημα να κάτσεις μαζί τους, ενώ λίγο πιο πέρα βλέπεις την παλιά σου φίλη να περιμένει μόνη της. Πώς κινείσαι;",
@@ -394,8 +811,8 @@ object MockGameRepository {
 
       2 ->
         SceneData(
-          sceneId = "fb_${year}_c${chapter}_w$week",
-          tag = "Κεφ. $chapter · Εβδ. $week",
+          sceneId = sceneId,
+          tag = tag,
           title = "1 π.μ. και τα μηνύματα δεν σταματούν",
           text =
             "Είναι 1 τα ξημερώματα και αύριο γράφεις τεστ. Στο ομαδικό chat της παρέας στέλνουν συνέχεια memes και σχόλια, και νιώθεις ότι αν κλείσεις το κινητό θα χάσεις κάτι σημαντικό. Τι αποφασίζεις;",
@@ -428,8 +845,8 @@ object MockGameRepository {
 
       3 ->
         SceneData(
-          sceneId = "fb_${year}_c${chapter}_w$week",
-          tag = "Κεφ. $chapter · Εβδ. $week",
+          sceneId = sceneId,
+          tag = tag,
           title = "Το πορτοφόλι στο λεωφορείο",
           text =
             "Γυρίζοντας από το σχολείο με το λεωφορείο, βλέπεις κάτω από το κάθισμα ένα πορτοφόλι με λίγα χαρτονομίσματα και μια κάρτα μαθητή. Γύρω σου δεν κοιτάζει κανείς. Τι επιλέγεις να κάνεις;",
@@ -461,8 +878,8 @@ object MockGameRepository {
 
       4 ->
         SceneData(
-          sceneId = "fb_${year}_c${chapter}_w$week",
-          tag = "Κεφ. $chapter · Εβδ. $week",
+          sceneId = sceneId,
+          tag = tag,
           title = "Η ομαδική εργασία της Παρασκευής",
           text =
             "Η προθεσμία για την ομαδική εργασία πλησιάζει και ένα μέλος της ομάδας δεν έχει στείλει το κομμάτι του. Οι υπόλοιπες προτείνουν είτε να το καλύψετε μόνες σας απόψε είτε να το αναφέρετε στον καθηγητή. Τι προτείνεις;",
@@ -494,8 +911,8 @@ object MockGameRepository {
 
       5 ->
         SceneData(
-          sceneId = "fb_${year}_c${chapter}_w$week",
-          tag = "Κεφ. $chapter · Εβδ. $week",
+          sceneId = sceneId,
+          tag = tag,
           title = "Το χαρτζιλίκι και η έξοδος",
           text =
             "Η παρέα κανονίζει σινεμά και φαγητό το Σάββατο, αλλά τα χρήματά σου φτάνουν οριακά μέχρι το τέλος της εβδομάδας. Μια φίλη προτείνει να σου δανείσει, ενώ σκέφτεσαι αν είναι καλύτερα να προτείνεις βόλτα χωρίς έξοδα.",
@@ -527,8 +944,8 @@ object MockGameRepository {
 
       else ->
         SceneData(
-          sceneId = "fb_${year}_c${chapter}_w$week",
-          tag = "Κεφ. $chapter · Εβδ. $week",
+          sceneId = sceneId,
+          tag = tag,
           title = "Ο απολογισμός του μήνα",
           text =
             "Τέλος της εβδομάδας και οι γονείς σου ρωτούν ήρεμα πώς πάνε τα μαθήματα, οι παρέες και το πρόγραμμά σου. Ξέρεις ότι κάποιες μέρες δεν διάβασες όσο υποσχέθηκες. Πώς τους απαντάς;",

@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -68,6 +67,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -100,7 +100,6 @@ fun GameScreen(
     modifier =
       modifier
         .fillMaxSize()
-        .imePadding()
         .mouseWheelScroll(scrollState)
         .verticalScroll(scrollState)
         .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -115,7 +114,8 @@ fun GameScreen(
         year = state.year,
         chapter = state.chapter,
         week = state.week,
-        day = state.day,
+        turnCount = state.turnCount,
+        maxTurns = state.maxTurns,
         isDebugActive = state.isDebugPanelVisible,
         onToggleDebug = onToggleDebugPanel,
         onFinishEarly = onFinishEarly,
@@ -203,7 +203,8 @@ private fun TimeHeaderBar(
   year: String,
   chapter: Int,
   week: Int,
-  day: Int,
+  turnCount: Int,
+  maxTurns: Int,
   isDebugActive: Boolean,
   onToggleDebug: () -> Unit,
   onFinishEarly: () -> Unit,
@@ -266,7 +267,7 @@ private fun TimeHeaderBar(
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
       ) {
         Text(
-          text = stringResource(R.string.header_turn_format, day),
+          text = stringResource(R.string.header_turn_format, turnCount, maxTurns),
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onPrimaryContainer,
           modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
@@ -731,50 +732,74 @@ private fun FreeTextChoiceBar(
   onValueChange: (String) -> Unit,
   onSubmit: () -> Unit,
 ) {
-  Row(
-    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(10.dp),
+  val keyboardController = LocalSoftwareKeyboardController.current
+  val submitAction = {
+    if (enabled && value.isNotBlank()) {
+      keyboardController?.hide()
+      onSubmit()
+    }
+  }
+
+  Column(
+    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
-    OutlinedTextField(
-      value = value,
-      onValueChange = onValueChange,
-      enabled = enabled,
-      modifier = Modifier.weight(1f).testTag("custom_choice_input"),
-      placeholder = {
-        Text(
-          text = stringResource(R.string.custom_input_placeholder),
-          style = MaterialTheme.typography.bodyMedium,
-        )
-      },
-      singleLine = true,
-      shape = RoundedCornerShape(24.dp),
-      keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-      keyboardActions = KeyboardActions(onSend = { onSubmit() }),
-      colors =
-        OutlinedTextFieldDefaults.colors(
-          focusedContainerColor = MaterialTheme.colorScheme.surface,
-          unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-          focusedBorderColor = MaterialTheme.colorScheme.primary,
-          unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-        ),
+    Text(
+      text = stringResource(R.string.custom_input_title),
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(start = 4.dp),
     )
 
-    FilledIconButton(
-      onClick = onSubmit,
-      enabled = enabled && value.isNotBlank(),
-      modifier = Modifier.size(52.dp).testTag("custom_choice_send_button"),
-      shape = CircleShape,
-      colors =
-        IconButtonDefaults.filledIconButtonColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          contentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      Icon(
-        imageVector = Icons.AutoMirrored.Rounded.Send,
-        contentDescription = stringResource(R.string.custom_input_send_desc),
+      OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        enabled = enabled,
+        modifier = Modifier.weight(1f).testTag("custom_choice_input"),
+        placeholder = {
+          Text(
+            text = stringResource(R.string.custom_input_placeholder),
+            style = MaterialTheme.typography.bodyMedium,
+          )
+        },
+        maxLines = 3,
+        shape = RoundedCornerShape(22.dp),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+        keyboardActions =
+          KeyboardActions(
+            onSend = { submitAction() },
+            onDone = { submitAction() },
+          ),
+        colors =
+          OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+          ),
       )
+
+      FilledIconButton(
+        onClick = submitAction,
+        enabled = enabled && value.isNotBlank(),
+        modifier = Modifier.size(52.dp).testTag("custom_choice_send_button"),
+        shape = CircleShape,
+        colors =
+          IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+          ),
+      ) {
+        Icon(
+          imageVector = Icons.AutoMirrored.Rounded.Send,
+          contentDescription = stringResource(R.string.custom_input_send_desc),
+        )
+      }
     }
   }
 }

@@ -204,6 +204,76 @@ class ExampleUnitTest {
     assertEquals(4, epilogue.size)
   }
 
+  @Test
+  fun full_three_year_campaign_runs_53_weeks_across_A_B_C_before_ending() =
+    runTest(testDispatcher) {
+      val viewModel = GameViewModel(FakeEngineGateway())
+      repeat(5) { step ->
+        val question = viewModel.gameState.value.introQuestions[step]
+        viewModel.selectIntroOption(question.options.first())
+      }
+      advanceUntilIdle()
+
+      assertEquals(53, viewModel.gameState.value.maxTurns)
+
+      // Play 52 turns -> must still be on GAME screen in Year C Chapter 3 Week 3
+      repeat(52) {
+        assertEquals(AppScreen.GAME, viewModel.gameState.value.screen)
+        viewModel.chooseSceneOption(viewModel.gameState.value.currentScene.choices.first())
+        advanceUntilIdle()
+      }
+
+      val lastWeek = viewModel.gameState.value
+      assertEquals(AppScreen.GAME, lastWeek.screen)
+      assertEquals("C", lastWeek.year)
+      assertEquals(3, lastWeek.chapter)
+      assertEquals(3, lastWeek.week)
+
+      // 53rd turn finishes Γ' Λυκείου and moves to END
+      viewModel.chooseSceneOption(lastWeek.currentScene.choices.first())
+      advanceUntilIdle()
+      assertEquals(AppScreen.END, viewModel.gameState.value.screen)
+    }
+
+  @Test
+  fun valid_free_text_choice_advances_week_and_updates_action_note() =
+    runTest(testDispatcher) {
+      val viewModel = GameViewModel(FakeEngineGateway())
+      repeat(5) { step ->
+        val question = viewModel.gameState.value.introQuestions[step]
+        viewModel.selectIntroOption(question.options.last())
+      }
+      advanceUntilIdle()
+
+      val familyBefore = viewModel.gameState.value.bars.valueOf(LifeAxis.FAMILY)
+      viewModel.updateCustomInput("Μιλάω ειλικρινά με τη μαμά μου")
+      viewModel.submitCustomChoice()
+      advanceUntilIdle()
+
+      val after = viewModel.gameState.value
+      assertEquals(2, after.week)
+      assertEquals("", after.customInputText)
+      assertTrue(after.bars.valueOf(LifeAxis.FAMILY) > familyBefore)
+      assertTrue(after.lastActionNote.orEmpty().contains("Δική σου επιλογή"))
+    }
+
+  @Test
+  fun chapter_fallbacks_cover_all_years_and_fallback_free_text_classifies_greek_inputs() {
+    val a6 = MockGameRepository.getFallbackSceneForWeek("A", 6, 1)
+    val b2 = MockGameRepository.getFallbackSceneForWeek("B", 2, 1)
+    val c3 = MockGameRepository.getFallbackSceneForWeek("C", 3, 2)
+    assertTrue(a6.title.isNotBlank() && a6.choices.size == 3)
+    assertTrue(b2.title.isNotBlank() && b2.choices.size == 3)
+    assertTrue(c3.title.isNotBlank() && c3.choices.size == 3)
+
+    val sleepReply = com.example.ai.fallbackFreeTextClassification("πάω να κοιμηθώ νωρίς")
+    assertEquals("αποχώρηση", sleepReply.category)
+    assertTrue((sleepReply.barChanges[LifeAxis.HEALTH] ?: 0) > 0)
+
+    val studyReply = com.example.ai.fallbackFreeTextClassification("διαβάζω για το τεστ")
+    assertTrue((studyReply.barChanges[LifeAxis.CAREER_SCHOOL] ?: 0) > 0)
+  }
+
   private class FakeEngineGateway(
     private val irrelevantFreeText: Boolean = false,
     private val triggerSafetyFlag: Boolean = false,
